@@ -10,7 +10,7 @@ export default defineConfig({
     lib: {
       entry: resolve(import.meta.dirname, 'src/index.ts'),
       name: '@nasumilu/colormap',
-      fileName: 'colormap',
+      fileName: 'index',
       formats: ['es'],
     },
   },
