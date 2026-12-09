@@ -1,4 +1,5 @@
 import { defineConfig } from 'vite';
+import { resolve } from 'node:path';
 
 export default defineConfig({
   server: {
@@ -6,7 +7,11 @@ export default defineConfig({
     open: true
   },
   build: {
-    outDir: 'dist',
-    sourcemap: true
-  }
+    lib: {
+      entry: resolve(import.meta.dirname, 'src/index.ts'),
+      name: '@nasumilu/colormap',
+      fileName: 'colormap',
+      formats: ['es'],
+    },
+  },
 });

@@ -2,15 +2,41 @@
  * Colormap data — TypeScript version.
  * Original: https://github.com/bpostlethwaite/colormap (MIT)
  */
+import {colormapRegistry} from "./colormap-registry";
 
+/**
+ * Represents a color stop within a gradient or color scale.
+ *
+ * A color stop defines the position of a color and its associated RGB or RGBA
+ * channel values. The position is expressed by the numeric index, while the
+ * color is represented as an array of numeric channel values.
+ */
 export interface ColorStop {
   index: number;
   rgb: number[]; // [r, g, b] or [r, g, b, a]
 }
 
+/**
+ * Defines a collection of named color scales.
+ *
+ * Each key identifies a color scale, and each value contains the ordered color
+ * stops that describe how colors are distributed across that scale.
+ */
 export type ColorScale = Record<string, ColorStop[]>;
 
-const colorScale: ColorScale = {
+/**
+ * Collection of predefined color scales for mapping normalized numeric values to colors.
+ *
+ * Each scale is identified by name and contains ordered color stops. A color stop pairs a
+ * normalized position with an RGB or RGBA color value, allowing consumers to interpolate
+ * colors across the range from 0 to 1.
+ *
+ * Includes perceptual, scientific, categorical-style, sequential, diverging, thermal,
+ * grayscale, seasonal, terrain, and transparency-oriented palettes.
+ *
+ * @type {ColorScale}
+ */
+export const colorScale: ColorScale = {
   "jet":[{"index":0,"rgb":[0,0,131]},{"index":0.125,"rgb":[0,60,170]},{"index":0.375,"rgb":[5,255,255]},{"index":0.625,"rgb":[255,255,0]},{"index":0.875,"rgb":[250,0,0]},{"index":1,"rgb":[128,0,0]}],
   "hsv":[{"index":0,"rgb":[255,0,0]},{"index":0.169,"rgb":[253,255,2]},{"index":0.173,"rgb":[247,255,2]},{"index":0.337,"rgb":[0,252,4]},{"index":0.341,"rgb":[0,252,10]},{"index":0.506,"rgb":[1,249,255]},{"index":0.671,"rgb":[2,0,253]},{"index":0.675,"rgb":[8,0,253]},{"index":0.839,"rgb":[255,0,251]},{"index":0.843,"rgb":[255,0,245]},{"index":1,"rgb":[255,0,6]}],
   "hot":[{"index":0,"rgb":[0,0,0]},{"index":0.3,"rgb":[230,0,0]},{"index":0.6,"rgb":[255,210,0]},{"index":1,"rgb":[255,255,255]}],
@@ -57,4 +83,151 @@ const colorScale: ColorScale = {
   "cubehelix": [{"index":0,"rgb":[0,0,0]},{"index":0.07,"rgb":[22,5,59]},{"index":0.13,"rgb":[60,4,105]},{"index":0.2,"rgb":[109,1,135]},{"index":0.27,"rgb":[161,0,147]},{"index":0.33,"rgb":[210,2,142]},{"index":0.4,"rgb":[251,11,123]},{"index":0.47,"rgb":[255,29,97]},{"index":0.53,"rgb":[255,54,69]},{"index":0.6,"rgb":[255,85,46]},{"index":0.67,"rgb":[255,120,34]},{"index":0.73,"rgb":[255,157,37]},{"index":0.8,"rgb":[241,191,57]},{"index":0.87,"rgb":[224,220,93]},{"index":0.93,"rgb":[218,241,142]},{"index":1,"rgb":[227,253,198]}]
 };
 
-export default colorScale;
+/**
+ * Represents the supported color output formats.
+ *
+ * The available formats are:
+ * - `hex`: A hexadecimal color string.
+ * - `rgbaString`: An RGBA color string representation.
+ * - `rgba`: An RGBA value representation.
+ * - `float`: A normalized floating-point color representation.
+ */
+export type Format = 'hex' | 'rgbaString' | 'rgba' | 'float';
+
+/**
+ * Configuration options for generating or sampling a colormap.
+ *
+ * Defines the colormap source, number of generated shades, output color format,
+ * and opacity behavior used by colormap creation utilities. All options are
+ * optional; omitted values are resolved by the consuming implementation's
+ * defaults.
+ */
+export interface ColormapOptions {
+  colormap?: string | ColorStop[];
+  nshades?: number;
+  format?: Format;
+  alpha?: number | [number, number];
+}
+
+/** Linear interpolation. */
+function lerp(a: number, b: number, t: number): number {
+  return a * (1 - t) + b * t;
+}
+
+/**
+ * Creates an interpolated colormap from a named or custom color scale.
+ *
+ * @param spec Options used to configure the generated colormap, including the color scale, number of shades, output format, and alpha range.
+ * @return An array of colors in the requested format.
+ */
+export default function createColormap(spec: ColormapOptions = {}): (string | number[])[] {
+  const nshadesParam = spec.nshades ?? 72;
+  const nshades = nshadesParam - 1;
+  const format: Format = spec.format ?? 'hex';
+
+  let colormap = spec.colormap;
+  if (!colormap) colormap = 'jet';
+
+  let cmap: ColorStop[];
+  let mapName: string;
+
+  if (typeof colormap === 'string') {
+    mapName = colormap.toLowerCase();
+    const found = colorScale[mapName] ?? colormapRegistry.get(mapName);
+    if (!found) {
+      throw new Error(`${mapName} not a supported colorscale`);
+    }
+    cmap = found;
+  } else if (Array.isArray(colormap)) {
+    mapName = 'custom';
+    cmap = colormap.slice();
+  } else {
+    throw new Error('unsupported colormap option');
+  }
+
+  if (cmap.length > nshades + 1) {
+    throw new Error(
+        `${mapName} map requires nshades to be at least size ${cmap.length}`
+    );
+  }
+
+  // Normalize alpha
+  let alpha: [number, number];
+  if (!Array.isArray(spec.alpha)) {
+    alpha = typeof spec.alpha === 'number' ? [spec.alpha, spec.alpha] : [1, 1];
+  } else if (spec.alpha.length !== 2) {
+    alpha = [1, 1];
+  } else {
+    alpha = [spec.alpha[0], spec.alpha[1]];
+  }
+  alpha[0] = Math.min(Math.max(alpha[0], 0), 1);
+  alpha[1] = Math.min(Math.max(alpha[1], 0), 1);
+
+  // Map 0..1 indices to integer steps
+  const indices = cmap.map((c) => Math.round(c.index * nshades));
+
+  // Build RGBA stops
+  const steps = cmap.map((c) => {
+    const rgba = c.rgb.slice();
+    if (rgba.length === 4 && rgba[3] >= 0 && rgba[3] <= 1) {
+      return rgba;
+    }
+    rgba[3] = alpha[0] + (alpha[1] - alpha[0]) * c.index;
+    return rgba;
+  });
+
+  // Interpolate
+  const colors: number[][] = [];
+  for (let i = 0; i < indices.length - 1; i++) {
+    const nsteps = indices[i + 1] - indices[i];
+    const fromrgba = steps[i];
+    const torgba = steps[i + 1];
+
+    for (let j = 0; j < nsteps; j++) {
+      const amt = j / nsteps;
+      colors.push([
+        Math.round(lerp(fromrgba[0], torgba[0], amt)),
+        Math.round(lerp(fromrgba[1], torgba[1], amt)),
+        Math.round(lerp(fromrgba[2], torgba[2], amt)),
+        lerp(fromrgba[3], torgba[3], amt)
+      ]);
+    }
+  }
+
+  // Final stop
+  colors.push(cmap[cmap.length - 1].rgb.concat(alpha[1]));
+
+  // Format output
+  if (format === 'hex') return colors.map(rgb2hex);
+  if (format === 'rgbaString') return colors.map(rgbaStr);
+  if (format === 'float') return colors.map(rgb2float);
+  return colors; // rgba arrays
+}
+
+function rgb2float(rgba: number[]): number[] {
+  return [rgba[0] / 255, rgba[1] / 255, rgba[2] / 255, rgba[3]];
+}
+
+function rgb2hex(rgba: number[]): string {
+  let hex = '#';
+  for (let i = 0; i < 3; i++) {
+    const dig = Math.round(rgba[i]).toString(16);
+    hex += ('00' + dig).slice(-2);
+  }
+  return hex;
+}
+
+function rgbaStr(rgba: number[]): string {
+  const r = Math.round(rgba[0]);
+  const g = Math.round(rgba[1]);
+  const b = Math.round(rgba[2]);
+  const a = rgba[3];
+  return `rgba(${r},${g},${b},${a})`;
+}
+
+/**
+ * Names of the available colormaps derived from the keys of the color scale registry.
+ *
+ * @type {string[]}
+ */
+export const colormapNames = Object.keys(colorScale);

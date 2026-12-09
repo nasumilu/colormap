@@ -3,10 +3,11 @@
  * Inspired by the original example.js.
  */
 
-import colormap, { colormapNames } from './index.ts';
-import type { ColorStop } from './colorScale.ts';
+import colormap, { colormapNames } from './colorScale';
+import type { ColorStop } from './colorScale';
+import { colormapRegistry } from './colormap-registry';
+import './colormap-select/colormap-select';
 
-const STORAGE_KEY = 'colormap-demo-custom';
 const STOP_COLORS = ['#ff6b6b', '#ffd93d', '#6bcb77', '#4d96ff', '#c77dff', '#ff922b'];
 
 const canvas = must<HTMLCanvasElement>('canvas');
@@ -34,12 +35,6 @@ interface EditorStop {
   hex: string;
 }
 
-interface CustomMap {
-  id: string;
-  name: string;
-  stops: ColorStop[];
-}
-
 interface ColormapSettings {
   colormap: ColorStop[];
   nshades: number;
@@ -54,8 +49,6 @@ let editorStops: EditorStop[] = [
   { index: 0.5, hex: '#e84d6a' },
   { index: 1, hex: '#f6e27a' }
 ];
-
-let savedMaps = loadMaps();
 
 function must<T extends HTMLElement>(id: string): T {
   const el = document.getElementById(id);
@@ -82,14 +75,14 @@ function settingsFor(stops: ColorStop[]): ColormapSettings {
 
 function formatSettings(settings: ColormapSettings): string {
   const stops = settings.colormap
-    .map((stop) => {
-      const rgb = stop.rgb.join(', ');
-      return `    {\n      "index": ${stop.index},\n      "rgb": [${rgb}]\n    }`;
-    })
-    .join(',\n');
+      .map((stop) => {
+        const rgb = stop.rgb.join(', ');
+        return `    {\n      "index": ${stop.index},\n      "rgb": [${rgb}]\n    }`;
+      })
+      .join(',\n');
   const alpha = Array.isArray(settings.alpha)
-    ? `[${settings.alpha.join(', ')}]`
-    : String(settings.alpha);
+      ? `[${settings.alpha.join(', ')}]`
+      : String(settings.alpha);
   return `{
   "colormap": [
 ${stops}
@@ -148,17 +141,17 @@ function renderBuiltins() {
 
 function renderStopRows() {
   stopRows.innerHTML = editorStops
-    .map((stop, i) => {
-      const disabled = editorStops.length <= 2 ? 'disabled' : '';
-      return `
+      .map((stop, i) => {
+        const disabled = editorStops.length <= 2 ? 'disabled' : '';
+        return `
         <div class="stop-row">
           <input type="number" class="stop-index" min="0" max="1" step="0.01" value="${stop.index}" aria-label="Stop ${i + 1} position" />
           <input type="color" class="stop-color" value="${stop.hex}" aria-label="Stop ${i + 1} color" />
           <button type="button" class="remove-stop" data-index="${i}" ${disabled}>Remove</button>
         </div>
       `;
-    })
-    .join('');
+      })
+      .join('');
 }
 
 function readEditorStops(): EditorStop[] {
@@ -171,8 +164,8 @@ function readEditorStops(): EditorStop[] {
 function hexToRgb(hex: string): [number, number, number] {
   const normalized = hex.trim().replace(/^#/, '');
   const value = normalized.length === 3
-    ? normalized.split('').map((channel) => channel + channel).join('')
-    : normalized;
+      ? normalized.split('').map((channel) => channel + channel).join('')
+      : normalized;
   return [
     parseInt(value.slice(0, 2), 16),
     parseInt(value.slice(2, 4), 16),
@@ -309,37 +302,42 @@ function renderDraft() {
 }
 
 function renderSaved() {
-  if (savedMaps.length === 0) {
+  const names = colormapRegistry.names();
+  if (names.length === 0) {
     customList.innerHTML = '<p class="empty">No custom colormaps yet.</p>';
     return;
   }
 
-  customList.innerHTML = savedMaps
-    .map(
-      (map) => `
+  customList.innerHTML = names
+      .map((name) => {
+        const safe = escapeHtml(name);
+        return `
         <article class="panel custom-card">
           <div class="card-head">
-            <h3>${escapeHtml(map.name)}</h3>
-            <button type="button" data-remove="${escapeHtml(map.id)}">Remove</button>
+            <h3>${safe}</h3>
+            <button type="button" data-remove="${safe}">Remove</button>
           </div>
-          <canvas data-id="${escapeHtml(map.id)}" width="640" height="36" aria-label="${escapeHtml(map.name)} preview"></canvas>
-          <p class="error card-error" data-error-for="${escapeHtml(map.id)}"></p>
+          <canvas data-id="${safe}" width="640" height="36" aria-label="${safe} preview"></canvas>
+          <p class="error card-error" data-error-for="${safe}"></p>
           <h3>Settings</h3>
           <pre></pre>
         </article>
-      `
-    )
-    .join('');
+      `;
+      })
+      .join('');
 
-  savedMaps.forEach((map, index) => {
+  names.forEach((name, index) => {
     const card = customList.children[index] as HTMLElement;
     const bar = card.querySelector('canvas');
     const errorEl = card.querySelector<HTMLElement>('[data-error-for]');
     const pre = card.querySelector('pre');
     if (!bar || !errorEl || !pre) return;
 
-    pre.textContent = formatSettings(settingsFor(map.stops));
-    const sampled = sample(map.stops);
+    const stops = colormapRegistry.get(name);
+    if (!stops) return;
+
+    pre.textContent = formatSettings(settingsFor(stops));
+    const sampled = sample(stops);
     if ('error' in sampled) {
       errorEl.textContent = sampled.error;
       drawColors(bar, []);
@@ -360,46 +358,12 @@ function setStatus(message: string) {
   customStatus.textContent = message;
 }
 
-function persist() {
-  localStorage.setItem(STORAGE_KEY, JSON.stringify(savedMaps));
-}
-
-function loadMaps(): CustomMap[] {
-  try {
-    const raw = localStorage.getItem(STORAGE_KEY);
-    if (!raw) return [];
-    const parsed: unknown = JSON.parse(raw);
-    if (!Array.isArray(parsed)) return [];
-    return parsed.filter(isCustomMap);
-  } catch {
-    return [];
-  }
-}
-
-function isCustomMap(value: unknown): value is CustomMap {
-  if (!value || typeof value !== 'object') return false;
-  const map = value as CustomMap;
-  return typeof map.id === 'string'
-    && typeof map.name === 'string'
-    && Array.isArray(map.stops)
-    && map.stops.every(isColorStop);
-}
-
-function isColorStop(value: unknown): value is ColorStop {
-  if (!value || typeof value !== 'object') return false;
-  const stop = value as ColorStop;
-  return typeof stop.index === 'number'
-    && Array.isArray(stop.rgb)
-    && stop.rgb.length >= 3
-    && stop.rgb.every((channel) => typeof channel === 'number');
-}
-
 function escapeHtml(value: string): string {
   return value
-    .replaceAll('&', '&amp;')
-    .replaceAll('<', '&lt;')
-    .replaceAll('>', '&gt;')
-    .replaceAll('"', '&quot;');
+      .replaceAll('&', '&amp;')
+      .replaceAll('<', '&lt;')
+      .replaceAll('>', '&gt;')
+      .replaceAll('"', '&quot;');
 }
 
 nshadesInput.addEventListener('input', render);
@@ -469,11 +433,8 @@ customForm.addEventListener('submit', (event) => {
     return;
   }
 
-  savedMaps = [
-    ...savedMaps,
-    { id: crypto.randomUUID(), name, stops: built.stops }
-  ];
-  persist();
+  colormapRegistry.register(name, built.stops);
+
   customError.textContent = '';
   setStatus(`Added “${name}”.`);
   renderSaved();
@@ -484,9 +445,7 @@ customList.addEventListener('click', (event) => {
   if (!(target instanceof HTMLElement)) return;
   const button = target.closest<HTMLButtonElement>('[data-remove]');
   if (!button?.dataset.remove) return;
-  const id = button.dataset.remove;
-  savedMaps = savedMaps.filter((map) => map.id !== id);
-  persist();
+  colormapRegistry.unregister(button.dataset.remove);
   renderSaved();
 });
 
@@ -494,6 +453,9 @@ window.addEventListener('resize', () => {
   renderDraft();
   renderSaved();
 });
+
+// Registry already loaded its own localStorage on construction
+colormapRegistry.subscribe(renderSaved);
 
 renderStopRows();
 render();
