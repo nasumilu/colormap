@@ -1,3 +1,4 @@
+export { default } from './colorScale';
 export * from './colorScale';
 export * from './colormap-select/colormap-select';
 

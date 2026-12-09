@@ -18,7 +18,6 @@ export class ColormapSelect extends HTMLElement {
     #list!: HTMLUListElement;
     #open = false;
     #value = 'viridis';
-    #placement: 'bottom' | 'top' = 'bottom';
     #unsubscribe?: () => void;
 
     static get observedAttributes() {
@@ -178,7 +177,6 @@ export class ColormapSelect extends HTMLElement {
 
         const openUp = spaceBelow < listHeight && spaceAbove > spaceBelow;
 
-        this.#placement = openUp ? 'top' : 'bottom';
         this.#list.classList.toggle('placement-top', openUp);
         this.#list.classList.toggle('placement-bottom', !openUp);
 
