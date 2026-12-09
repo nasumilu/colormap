@@ -1,0 +1,18 @@
+{
+  "name": "@nasumilu/colormap",
+  "version": "1.0.0",
+  "description": "Modern Vite + TypeScript version of the colormap library",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc && vite build",
+    "preview": "vite preview"
+  },
+  "devDependencies": {
+    "typescript": "^7.0.0",
+    "vite": "^8.4.0"
+  },
+  "keywords": ["colormap", "typescript", "vite", "color", "gradient"],
+  "license": "MIT",
+  "author": "bpostlethwaite (original), converted"
+}

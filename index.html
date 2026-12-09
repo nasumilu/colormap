@@ -1,0 +1,271 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Colormap Demo — Vite + TypeScript</title>
+  <style>
+    :root {
+      color-scheme: dark;
+    }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      background: #111;
+      color: #eee;
+      padding: 1.5rem;
+    }
+    h1, h2 {
+      margin-top: 0;
+      font-weight: 600;
+    }
+    h2 {
+      margin: 2rem 0 0.4rem;
+      font-size: 1.25rem;
+    }
+    h3 {
+      margin: 1.1rem 0 0.45rem;
+      font-size: 0.95rem;
+      font-weight: 600;
+    }
+    p {
+      color: #aaa;
+      max-width: 720px;
+    }
+    canvas {
+      display: block;
+      margin-top: 1.5rem;
+      background: #1a1a1a;
+      border-radius: 8px;
+      max-width: 100%;
+      height: auto;
+    }
+    .controls {
+      margin: 1rem 0;
+      display: flex;
+      gap: 1rem;
+      flex-wrap: wrap;
+      align-items: center;
+    }
+    label {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      font-size: 0.95rem;
+    }
+    input[type="range"] {
+      width: 120px;
+    }
+    code, pre {
+      background: #111;
+      border-radius: 4px;
+      font-size: 0.85rem;
+    }
+    code {
+      padding: 0.15em 0.4em;
+    }
+    a {
+      color: #7aa2f7;
+    }
+    .panel {
+      background: #1a1a1a;
+      border-radius: 8px;
+      padding: 1rem 1.1rem 1.1rem;
+      max-width: 720px;
+    }
+    label.name-field {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 0.35rem;
+      margin-bottom: 0.9rem;
+    }
+    label.name-field input {
+      width: 16rem;
+      max-width: 100%;
+    }
+    input[type="text"],
+    input[type="number"] {
+      background: #111;
+      color: #eee;
+      border: 1px solid #333;
+      border-radius: 6px;
+      padding: 0.4rem 0.55rem;
+      font: inherit;
+    }
+    input[type="color"] {
+      width: 3rem;
+      height: 2rem;
+      padding: 0.15rem;
+      border: 1px solid #333;
+      background: #111;
+      border-radius: 6px;
+    }
+    fieldset.stops {
+      border: 1px solid #2e2e2e;
+      border-radius: 8px;
+      margin: 0;
+      padding: 0.75rem;
+    }
+    legend {
+      padding: 0 0.35rem;
+      color: #ccc;
+    }
+    .stops-head,
+    .stop-row {
+      display: grid;
+      grid-template-columns: 7.5rem 3.2rem max-content;
+      gap: 0.6rem;
+      align-items: center;
+      justify-content: start;
+    }
+    .stop-row button {
+      width: auto;
+    }
+    .stops-head {
+      color: #888;
+      font-size: 0.78rem;
+      margin-bottom: 0.35rem;
+    }
+    .stop-row + .stop-row {
+      margin-top: 0.45rem;
+    }
+    button {
+      font: inherit;
+      background: #2a2a2a;
+      color: #eee;
+      border: 1px solid #444;
+      border-radius: 6px;
+      padding: 0.45rem 0.8rem;
+      cursor: pointer;
+    }
+    button:hover:not(:disabled) {
+      background: #333;
+    }
+    button:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+    button.primary {
+      background: #243056;
+      border-color: #3d5a99;
+    }
+    button.primary:hover:not(:disabled) {
+      background: #2c3b68;
+    }
+    .custom-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.6rem;
+      margin-top: 0.9rem;
+    }
+    .error {
+      color: #ff8b8b;
+      min-height: 0;
+    }
+    .status {
+      color: #9ece6a;
+    }
+    .error:empty,
+    .status:empty {
+      display: none;
+    }
+    #custom-preview,
+    .custom-card canvas {
+      width: 100%;
+      height: 36px;
+      margin-top: 0;
+      border-radius: 6px;
+    }
+    pre {
+      margin: 0;
+      padding: 0.8rem;
+      overflow: auto;
+      max-height: 32rem;
+      line-height: 1.45;
+      white-space: pre;
+      color: #d7d7d7;
+    }
+    .custom-card {
+      margin-top: 0.75rem;
+    }
+    .card-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 1rem;
+    }
+    .card-head h3,
+    .custom-card h3 {
+      margin: 0 0 0.7rem;
+    }
+    .card-head h3 {
+      margin-bottom: 0;
+    }
+    .empty {
+      color: #888;
+    }
+  </style>
+</head>
+<body>
+  <h1>Colormap Visualizer</h1>
+  <p>
+    TypeScript + Vite port of <a href="https://github.com/bpostlethwaite/colormap">bpostlethwaite/colormap</a>.
+    Build a custom map from color stops, then scroll for every built-in map.
+  </p>
+
+  <div class="controls">
+    <label>
+      Shades: <span id="nshades-val">48</span>
+      <input type="range" id="nshades" min="8" max="128" value="48" />
+    </label>
+    <label>
+      <input type="checkbox" id="alpha" />
+      Fade alpha (0 → 1)
+    </label>
+  </div>
+
+  <h2 id="custom-heading">Custom colormaps</h2>
+  <p>
+    Each stop is a position from 0 to 1 and a color. Add the map to keep it in this browser.
+    The settings are the object passed to <code>colormap()</code>, and they follow the shades and alpha controls.
+  </p>
+
+  <form id="custom-form" class="panel">
+    <label class="name-field">
+      Name
+      <input type="text" id="custom-name" value="custom" maxlength="40" autocomplete="off" required />
+    </label>
+
+    <fieldset class="stops">
+      <legend>Stops</legend>
+      <div class="stops-head" aria-hidden="true">
+        <span>Position</span>
+        <span>Color</span>
+      </div>
+      <div id="stop-rows"></div>
+    </fieldset>
+
+    <h3>Preview</h3>
+    <canvas id="custom-preview" width="640" height="36" aria-label="Custom colormap preview"></canvas>
+
+    <h3>Settings</h3>
+    <pre id="custom-settings"></pre>
+
+    <div class="custom-actions">
+      <button type="button" id="add-stop">Add stop</button>
+      <button type="submit" class="primary">Add colormap</button>
+    </div>
+    <p id="custom-error" class="error" role="alert"></p>
+    <p id="custom-status" class="status" role="status"></p>
+  </form>
+
+  <h3>Saved</h3>
+  <div id="custom-list"></div>
+
+  <h2>Built-in</h2>
+  <canvas id="canvas"></canvas>
+
+  <script type="module" src="/src/demo.ts"></script>
+</body>
+</html>
