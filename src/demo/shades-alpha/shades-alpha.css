@@ -1,0 +1,77 @@
+:host {
+    display: block;
+}
+
+.shades-alpha-controls {
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+    width: 100%;
+    max-width: 22rem;
+}
+
+.shades-group {
+    display: flex;
+    flex-direction: column;
+    gap: 0.35rem;
+    width: 100%;
+}
+
+label.shades-field {
+    font-size: 0.95rem;
+    color: #eee;
+}
+
+.shades-slider-row {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+}
+
+input[type="range"] {
+    flex: 1;
+    min-width: 0;
+    cursor: pointer;
+}
+
+.shades-val,
+.alpha-val {
+    font-variant-numeric: tabular-nums;
+    font-size: 0.9rem;
+    color: #ccc;
+    min-width: 2.5rem;
+    text-align: right;
+}
+
+fieldset.alpha-range {
+    box-sizing: border-box;
+    width: 100%;
+    margin: 0;
+    border: 1px solid #2e2e2e;
+    border-radius: 8px;
+    padding: 0.65rem 0.75rem 0.75rem;
+}
+
+legend {
+    padding: 0 0.35rem;
+    color: #ccc;
+    font-size: 0.95rem;
+}
+
+.alpha-sliders {
+    display: grid;
+    grid-template-columns: max-content minmax(0, 1fr) max-content;
+    column-gap: 0.5rem;
+    row-gap: 0.45rem;
+}
+
+.alpha-slider-row {
+    display: grid;
+    grid-column: 1 / -1;
+    grid-template-columns: subgrid;
+    align-items: center;
+}
+
+.alpha-slider-row input[type="range"] {
+    width: 100%;
+}

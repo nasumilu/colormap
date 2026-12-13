@@ -1,4 +1,3 @@
-// colormap-select.ts
 import colormap, { colormapNames } from '../colorScale';
 import style from './colormap-select.css?inline';
 import tplHtml from './colormap-select.html?raw';
@@ -11,17 +10,27 @@ const template = document.createElement('template');
 template.innerHTML = tplHtml;
 
 export class ColormapSelect extends HTMLElement {
-    #shadow: ShadowRoot;
-    #trigger!: HTMLButtonElement;
-    #preview!: HTMLCanvasElement;
-    #name!: HTMLSpanElement;
-    #list!: HTMLUListElement;
+    readonly #shadow: ShadowRoot;
+    readonly #labelEl: HTMLSpanElement;
+    readonly #trigger: HTMLButtonElement;
+    readonly #preview: HTMLCanvasElement;
+    readonly #name: HTMLSpanElement;
+    readonly #list: HTMLUListElement;
     #open = false;
     #value = 'viridis';
     #unsubscribe?: () => void;
+    readonly #onDocumentClick = (e: MouseEvent) => {
+        if (!this.#open) return;
+        if (!e.composedPath().includes(this)) {
+            this.#close();
+        }
+    };
+    readonly #onViewportChange = () => {
+        if (this.#open) this.#position();
+    };
 
     static get observedAttributes() {
-        return ['value'];
+        return ['value', 'label'];
     }
 
     constructor() {
@@ -30,30 +39,41 @@ export class ColormapSelect extends HTMLElement {
         this.#shadow.adoptedStyleSheets = [sheet];
         this.#shadow.appendChild(template.content.cloneNode(true));
 
+        this.#labelEl = this.#shadow.querySelector('.field-label')!;
         this.#trigger = this.#shadow.querySelector('.trigger')!;
         this.#list = this.#shadow.querySelector('.list')!;
         this.#preview = this.#shadow.querySelector('.preview')!;
         this.#name = this.#shadow.querySelector('.name')!;
 
+        this.#syncLabel();
         this.#buildOptions();
         this.#bindEvents();
     }
 
     connectedCallback() {
         if (!this.hasAttribute('value')) this.setAttribute('value', 'viridis');
+        this.#syncLabel();
         this.#update();
         this.#unsubscribe = colormapRegistry.subscribe(() => this.#buildOptions());
+        document.addEventListener('click', this.#onDocumentClick);
+        window.addEventListener('resize', this.#onViewportChange);
+        window.addEventListener('scroll', this.#onViewportChange, true);
     }
 
     disconnectedCallback() {
         this.#unsubscribe?.();
+        document.removeEventListener('click', this.#onDocumentClick);
+        window.removeEventListener('resize', this.#onViewportChange);
+        window.removeEventListener('scroll', this.#onViewportChange, true);
     }
 
-    attributeChangedCallback(name: string, _old: string | null, value: string) {
+    attributeChangedCallback(name: string, _old: string | null, value: string | null) {
         if (name === 'value' && value && value !== this.#value) {
             this.#value = value;
-            this.#update();
+        } else if (name === 'label') {
+            this.#syncLabel();
         }
+        this.#update();
     }
 
     get value(): string | undefined {
@@ -71,9 +91,27 @@ export class ColormapSelect extends HTMLElement {
         this.#update();
     }
 
-    #buildOptions() {
-        const previous = [...this.#list.querySelectorAll('li')].map(li => li.dataset.value!);
+    get label(): string {
+        return this.getAttribute('label') ?? '';
+    }
 
+    set label(v: string | undefined) {
+        if (v && v.trim()) {
+            this.setAttribute('label', v);
+        } else {
+            this.removeAttribute('label');
+        }
+    }
+
+    #syncLabel() {
+        const text = (this.getAttribute('label') ?? '').trim();
+        this.#labelEl.textContent = text;
+        this.#labelEl.hidden = text.length === 0;
+        this.#trigger.setAttribute('aria-label', text || 'Select colormap');
+    }
+
+    #buildOptions() {
+        const previous = [...this.#list.querySelectorAll('li')].map((li) => li.dataset.value!);
         this.#list.innerHTML = '';
 
         const all = [...new Set([...colormapNames, ...colormapRegistry.names()])];
@@ -102,7 +140,6 @@ export class ColormapSelect extends HTMLElement {
             const oldIndex = previous.indexOf(this.#value);
             let next: string | undefined;
 
-            // Prefer the next sibling
             for (let i = oldIndex + 1; i < previous.length; i++) {
                 if (all.includes(previous[i])) {
                     next = previous[i];
@@ -110,7 +147,6 @@ export class ColormapSelect extends HTMLElement {
                 }
             }
 
-            // Otherwise the previous sibling
             if (!next) {
                 for (let i = oldIndex - 1; i >= 0; i--) {
                     if (all.includes(previous[i])) {
@@ -135,19 +171,19 @@ export class ColormapSelect extends HTMLElement {
     }
 
     #bindEvents() {
-        this.#trigger.addEventListener('click', () => this.#toggle());
+        this.#trigger.addEventListener('click', (e) => {
+            e.stopPropagation();
+            this.#toggle();
+        });
+
         this.#list.addEventListener('click', (e) => {
+            e.stopPropagation();
             const li = (e.target as HTMLElement).closest('li');
             if (!li) return;
             this.value = li.dataset.value!;
             this.#close();
             this.dispatchEvent(new Event('change', { bubbles: true }));
         });
-        document.addEventListener('click', (e) => {
-            if (!this.contains(e.target as Node)) this.#close();
-        });
-        window.addEventListener('resize', () => this.#open && this.#position());
-        window.addEventListener('scroll', () => this.#open && this.#position(), true);
     }
 
     #toggle() {
@@ -167,6 +203,9 @@ export class ColormapSelect extends HTMLElement {
         this.#trigger.setAttribute('aria-expanded', 'false');
         this.#list.style.top = '';
         this.#list.style.bottom = '';
+        this.#list.style.left = '';
+        this.#list.style.width = '';
+        this.#list.style.maxHeight = '';
     }
 
     #position() {
@@ -182,7 +221,7 @@ export class ColormapSelect extends HTMLElement {
 
         this.#list.style.position = 'fixed';
         this.#list.style.left = `${triggerRect.left}px`;
-        this.#list.style.width = `${triggerRect.width}px`;
+        this.#list.style.width = `${Math.max(triggerRect.width, 220)}px`;
         this.#list.style.maxHeight = '280px';
 
         if (openUp) {
@@ -223,8 +262,11 @@ export class ColormapSelect extends HTMLElement {
 
     #update() {
         const name = this.#value;
+        const showName = this.hasAttribute('label');
+
         if (!name) {
             this.#name.textContent = '';
+            this.#name.hidden = true;
             const ctx = this.#preview.getContext('2d');
             if (ctx) {
                 ctx.fillStyle = '#333';
@@ -236,7 +278,8 @@ export class ColormapSelect extends HTMLElement {
             return;
         }
 
-        this.#name.textContent = this.#normalize(name);
+        this.#name.textContent = showName ? this.#normalize(name) : '';
+        this.#name.hidden = !showName;
         this.#paint(this.#preview, name);
 
         this.#list.querySelectorAll('li').forEach((li) => {
@@ -245,4 +288,6 @@ export class ColormapSelect extends HTMLElement {
     }
 }
 
-customElements.define('colormap-select', ColormapSelect);
+if (!customElements.get('colormap-select')) {
+    customElements.define('colormap-select', ColormapSelect);
+}

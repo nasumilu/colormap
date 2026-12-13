@@ -1,0 +1,45 @@
+<app-section>
+    <span slot="title">Custom colormaps</span>
+    <form id="custom-form" class="panel" data-form>
+        <div class="custom-split">
+            <div class="custom-editor">
+                <div class="editor-top-row">
+                    <label class="name-field">
+                        Name
+                        <input type="text" id="custom-name" data-name value="custom" maxlength="40" autocomplete="off" required />
+                    </label>
+                </div>
+
+                <fieldset class="stops">
+                    <legend>Stops</legend>
+                    <div class="stops-head" aria-hidden="true">
+                        <span>Position</span>
+                        <span>Color</span>
+                    </div>
+                    <div id="stop-rows" data-stop-rows></div>
+                </fieldset>
+
+                <div class="custom-actions">
+                    <button type="button" id="add-stop" data-add-stop>Add stop</button>
+                    <button type="submit" class="primary">Add colormap</button>
+                </div>
+            </div>
+
+            <div class="custom-settings-pane">
+                <h3>Settings</h3>
+                <pre id="custom-settings" data-settings></pre>
+            </div>
+        </div>
+
+        <div class="custom-below">
+            <h3>Preview</h3>
+
+            <app-shades-alpha id="shades-alpha" min-shades="8" max-shades="256" shades="64"></app-shades-alpha>
+
+            <canvas id="custom-preview" data-preview width="640" height="36" aria-label="Custom colormap preview"></canvas>
+
+            <p id="custom-error" class="error" data-error role="alert"></p>
+            <p id="custom-status" class="status" data-status role="status"></p>
+        </div>
+    </form>
+</app-section>

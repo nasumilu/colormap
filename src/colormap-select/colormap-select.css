@@ -1,52 +1,191 @@
-:host { position: relative; }
-.root { display: inline-flex; }
+:host {
+    position: relative;
+    display: block;
+    pointer-events: auto;
+    width: 100%;
+
+    /* Text & halo locked to dark-theme contrast over the colormap canvas */
+    --colormap-select-text: #eee;
+    --colormap-select-halo: #111;
+
+    /* Themeable surface, border, and elevation tokens */
+    --colormap-select-surface: var(--surface-elevated, var(--surface, #1e1e1e));
+    --colormap-select-border: var(--border-color, var(--border, #555));
+    --colormap-select-preview-border: var(--border-subtle, var(--border-color, #444));
+    --colormap-select-focus-ring: var(--accent-color, var(--focus-ring, currentColor));
+    --colormap-select-radius: var(--radius-md, var(--radius, 6px));
+    --colormap-select-preview-radius: var(--radius-xs, 2px);
+    --colormap-select-shadow: var(--shadow-dropdown, var(--shadow-md, 0 4px 12px rgba(0, 0, 0, 0.4)));
+    --colormap-select-z-index: var(--z-dropdown, 1000);
+    --colormap-select-list-max-height: 280px;
+    --colormap-select-list-min-width: 220px;
+}
+
+.root {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    width: 100%;
+}
+
+.field-label {
+    position: absolute;
+    bottom: 100%;
+    left: 0;
+    margin-bottom: 0.25rem;
+    font-size: 0.85rem;
+    font-weight: 500;
+    line-height: 1.2;
+    white-space: nowrap;
+    color: var(--colormap-select-label-color, var(--text-primary, inherit));
+}
+
+.field-label[hidden] {
+    display: none;
+}
+
 .trigger {
-    display: inline-flex;
+    position: relative;
+    display: flex;
+    justify-content: center;
     align-items: center;
-    gap: 0.6rem;
-    background: #1e1e1e;
-    color: #eee;
-    border: 1px solid #555;
-    border-radius: 6px;
-    padding: 0.3rem 0.7rem;
+    height: 2rem;
+    background-color: var(--colormap-select-surface);
+    color: var(--colormap-select-text);
+    border: 1px solid var(--colormap-select-border);
+    border-radius: var(--colormap-select-radius);
+    padding: 0 2.5rem 0 0.75rem;
     cursor: pointer;
     font: inherit;
+    width: 100%;
+    overflow: hidden;
+    box-sizing: border-box;
 }
+
+.trigger:focus-visible {
+    outline: 2px solid var(--colormap-select-focus-ring);
+    outline-offset: 2px;
+}
+
+/* Fill the entire trigger button behind the text */
+.preview {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    z-index: 0;
+    pointer-events: none;
+    border: none;
+    border-radius: 0;
+}
+
+/* Inner wrapper sitting above the canvas */
+.trigger > span {
+    position: relative;
+    z-index: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 100%;
+    height: 100%;
+}
+
+/* Centered colormap name locked to dark-theme text & halo */
+.name {
+    color: var(--colormap-select-text);
+    font-weight: 500;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    text-shadow:
+            0 0 3px var(--colormap-select-halo),
+            0 0 6px var(--colormap-select-halo),
+            0 1px 2px rgba(0, 0, 0, 0.85);
+}
+
+/* Right-hand button-like zone with a left separator line */
+.caret {
+    color: var(--colormap-select-text);
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    right: -2.5rem;
+    width: 2rem;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-left: 1px solid rgba(255, 255, 255, 0.28);
+    background-color: rgba(0, 0, 0, 0.16);
+    font-size: 0.9em;
+    line-height: 1;
+    opacity: 0.95;
+    pointer-events: none;
+    text-shadow:
+            0 0 3px var(--colormap-select-halo),
+            0 0 6px var(--colormap-select-halo),
+            0 1px 2px rgba(0, 0, 0, 0.85);
+}
+
 .list {
-    position: fixed;          /* key: does not affect document flow */
-    z-index: 1000;
+    position: fixed;
+    z-index: var(--colormap-select-z-index);
+    display: block;
     margin: 0;
-    padding: 4px 0;
+    padding: 0.25rem 0;
     list-style: none;
-    background: #1e1e1e;
-    border: 1px solid #555;
-    border-radius: 6px;
-    overflow: auto;
-    min-width: 220px;
-    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.4);
+    background-color: var(--colormap-select-list-surface, var(--colormap-select-surface));
+    color: var(--colormap-select-list-text, var(--text-primary, #eee));
+    border: 1px solid var(--colormap-select-list-border, var(--colormap-select-border));
+    border-radius: var(--colormap-select-radius);
+    overflow-x: hidden;
+    overflow-y: auto;
+    min-width: var(--colormap-select-list-min-width);
+    max-height: var(--colormap-select-list-max-height);
+    box-shadow: var(--colormap-select-list-shadow, var(--colormap-select-shadow));
+    box-sizing: border-box;
+    pointer-events: auto;
 }
+
+.list[hidden] {
+    display: none;
+}
+
 .list.placement-top {
     border-bottom-left-radius: 0;
     border-bottom-right-radius: 0;
 }
+
 .list.placement-bottom {
     border-top-left-radius: 0;
     border-top-right-radius: 0;
 }
-.list li {
+
+.list > li {
+    list-style: none;
+    margin: 0;
+    padding: 0.35rem 0.65rem;
     display: flex;
     align-items: center;
     gap: 0.6rem;
-    padding: 4px 10px;
     cursor: pointer;
+    background-color: transparent;
+    color: inherit;
+    border: none;
+    border-radius: 0;
+    box-sizing: border-box;
+    user-select: none;
 }
-.list li[aria-selected="true"],
-.list li:hover {
-    background: #2a2a2a;
+
+.list > li[aria-selected="true"] {
+    background-color: var(--colormap-select-list-surface-selected, var(--colormap-select-surface-selected, rgba(128, 128, 128, 0.2)));
 }
+
+.list > li:hover {
+    background-color: var(--colormap-select-list-surface-hover, var(--colormap-select-surface-hover, rgba(128, 128, 128, 0.12)));
+}
+
 .opt-preview {
-    border-radius: 2px;
-    border: 1px solid #444;
+    border-radius: var(--colormap-select-preview-radius);
+    border: 1px solid var(--colormap-select-preview-border);
     flex-shrink: 0;
 }
-.caret { font-size: 0.7em; opacity: 0.7; }

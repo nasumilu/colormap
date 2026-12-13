@@ -1,0 +1,99 @@
+:root,
+:root[data-theme="dark"] {
+  --bg-page: #121212;
+  --bg-surface: #1e1e1e;
+  --bg-hover: #2a2a2a;
+  --bg-selected: #333333;
+  --text-primary: #eeeeee;
+  --text-muted: #9ca3af;
+  --border-color: #555555;
+  --preview-border: #444444;
+  --accent-color: #336699;
+  --text-error: #ff8b8b;
+  --shadow-dropdown: 0 4px 12px rgba(0, 0, 0, 0.45);
+
+  --colormap-select-surface: var(--bg-surface);
+  --colormap-select-surface-hover: var(--bg-hover);
+  --colormap-select-surface-selected: var(--bg-selected);
+  --colormap-select-text: var(--text-primary);
+
+  --colormap-select-list-surface: var(--bg-surface);
+  --colormap-select-list-surface-hover: var(--bg-hover);
+  --colormap-select-list-surface-selected: var(--bg-selected);
+  --colormap-select-list-text: var(--text-primary);
+
+  --colormap-select-border: var(--border-color);
+  --colormap-select-preview-border: var(--preview-border);
+  --colormap-select-focus-ring: var(--accent-color);
+  --colormap-select-shadow: var(--shadow-dropdown);
+}
+
+:root[data-theme="light"] {
+  --bg-page: #f8fafc;
+  --bg-surface: #ffffff;
+  --bg-hover: #f1f5f9;
+  --bg-selected: #e2e8f0;
+  --text-primary: #0f172a;
+  --text-muted: #475569;
+  --text-error: #ff8b8b;
+  --border-color: #cbd5e1;
+  --preview-border: #94a3b8;
+  --accent-color: #336699;
+  --shadow-dropdown: 0 4px 12px rgba(15, 23, 42, 0.12);
+
+  --colormap-select-surface: var(--bg-surface);
+  --colormap-select-surface-hover: var(--bg-hover);
+  --colormap-select-surface-selected: var(--bg-selected);
+  --colormap-select-text: var(--text-primary);
+
+  --colormap-select-list-surface: var(--bg-surface);
+  --colormap-select-list-surface-hover: var(--bg-hover);
+  --colormap-select-list-surface-selected: var(--bg-selected);
+  --colormap-select-list-text: var(--text-primary);
+
+  --colormap-select-border: var(--border-color);
+  --colormap-select-preview-border: var(--preview-border);
+  --colormap-select-focus-ring: var(--accent-color);
+  --colormap-select-shadow: var(--shadow-dropdown);
+}
+
+body {
+  margin: 0;
+  background: var(--bg-page);
+  color: var(--text-primary);
+}
+
+.app-shell {
+  display: grid;
+  grid-template-columns: 15rem minmax(0, 1fr);
+  min-height: 100vh;
+}
+
+main {
+  padding: 1.5rem 2rem 3rem;
+  min-width: 0;
+}
+
+h1 {
+  margin-top: 0;
+  font-weight: 600;
+}
+
+p {
+  color: var(--text-muted);
+  max-width: 720px;
+}
+
+a {
+  color: #7aa2f7;
+}
+
+@media (max-width: 820px) {
+  .app-shell {
+    grid-template-columns: 1fr;
+  }
+
+  main {
+    padding: 1.25rem 1rem 2.5rem;
+  }
+}

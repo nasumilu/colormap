@@ -1,0 +1,8 @@
+:host {
+    display: block;
+}
+
+colormap-select {
+    width: 250px;
+    min-height: 25px;
+}
