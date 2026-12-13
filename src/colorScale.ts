@@ -84,15 +84,19 @@ export const colorScale: ColorScale = {
 };
 
 /**
- * Represents the supported color output formats.
+ * Defines the supported representations for color values.
  *
- * The available formats are:
- * - `hex`: A hexadecimal color string.
- * - `rgbaString`: An RGBA color string representation.
- * - `rgba`: An RGBA value representation.
- * - `float`: A normalized floating-point color representation.
+ * A color format may describe a hexadecimal value, a CSS-compatible RGBA string,
+ * RGBA channel data, or normalized floating-point channel data.
  */
-export type Format = 'hex' | 'rgbaString' | 'rgba' | 'float';
+export type ColorFormat = 'hex' | 'rgbaString' | 'rgba' | 'float';
+/**
+ * Represents a color as a tuple of red, green, blue, and alpha channel values.
+ * The first three entries define the color channels, and the fourth entry defines opacity.
+ */
+export type RgbaTuple = [number, number, number, number];
+
+export type AlphaValue = number | [number, number];
 
 /**
  * Configuration options for generating or sampling a colormap.
@@ -102,31 +106,28 @@ export type Format = 'hex' | 'rgbaString' | 'rgba' | 'float';
  * optional; omitted values are resolved by the consuming implementation's
  * defaults.
  */
-export interface ColormapOptions {
-  colormap?: string | ColorStop[];
+export interface ColormapOptions<F extends ColorFormat = 'hex'> {
+  colormap?: keyof typeof colorScale | string | ColorStop[];
   nshades?: number;
-  format?: Format;
-  alpha?: number | [number, number];
+  format?: F;
+  alpha?: AlphaValue;
 }
+
+export type ColormapResult<F extends ColorFormat | undefined> = F extends 'rgba' | 'float' ? RgbaTuple[] : string[];
+
 
 /** Linear interpolation. */
 function lerp(a: number, b: number, t: number): number {
   return a * (1 - t) + b * t;
 }
 
-/**
- * Creates an interpolated colormap from a named or custom color scale.
- *
- * @param spec Options used to configure the generated colormap, including the color scale, number of shades, output format, and alpha range.
- * @return An array of colors in the requested format.
- */
-export default function createColormap(spec: ColormapOptions = {}): (string | number[])[] {
-  const nshadesParam = spec.nshades ?? 72;
-  const nshades = nshadesParam - 1;
-  const format: Format = spec.format ?? 'hex';
 
-  let colormap = spec.colormap;
-  if (!colormap) colormap = 'jet';
+export default function createColormap<F extends ColorFormat = 'hex'>(options?: ColormapOptions<F>): ColormapResult<F> {
+  const nshadesParam = options?.nshades ?? 72;
+  const nshades = nshadesParam - 1;
+  const format: ColorFormat = options?.format ?? 'hex';
+  const alpha = options?.alpha === undefined ? [1, 1] : Array.isArray(options?.alpha) ? options.alpha : [options.alpha, options.alpha];
+  let colormap = options?.colormap ?? 'jet';
 
   let cmap: ColorStop[];
   let mapName: string;
@@ -147,19 +148,10 @@ export default function createColormap(spec: ColormapOptions = {}): (string | nu
 
   if (cmap.length > nshades + 1) {
     throw new Error(
-        `${mapName} map requires nshades to be at least size ${cmap.length}`
+        `${mapName} map requires >= ${cmap.length} shades, found ${nshades + 1}`
     );
   }
 
-  // Normalize alpha
-  let alpha: [number, number];
-  if (!Array.isArray(spec.alpha)) {
-    alpha = typeof spec.alpha === 'number' ? [spec.alpha, spec.alpha] : [1, 1];
-  } else if (spec.alpha.length !== 2) {
-    alpha = [1, 1];
-  } else {
-    alpha = [spec.alpha[0], spec.alpha[1]];
-  }
   alpha[0] = Math.min(Math.max(alpha[0], 0), 1);
   alpha[1] = Math.min(Math.max(alpha[1], 0), 1);
 
@@ -198,10 +190,10 @@ export default function createColormap(spec: ColormapOptions = {}): (string | nu
   colors.push(cmap[cmap.length - 1].rgb.concat(alpha[1]));
 
   // Format output
-  if (format === 'hex') return colors.map(rgb2hex);
-  if (format === 'rgbaString') return colors.map(rgbaStr);
-  if (format === 'float') return colors.map(rgb2float);
-  return colors; // rgba arrays
+  if (format === 'hex') return colors.map(rgb2hex) as ColormapResult<F>;
+  if (format === 'rgbaString') return colors.map(rgbaStr) as ColormapResult<F>;
+  if (format === 'float') return colors.map(rgb2float) as ColormapResult<F>;
+  return colors as ColormapResult<F>;
 }
 
 function rgb2float(rgba: number[]): number[] {

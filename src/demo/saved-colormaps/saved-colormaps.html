@@ -1,0 +1,22 @@
+<section aria-labelledby="saved-heading">
+    <h3 id="saved-heading">Saved</h3>
+    <div id="custom-list" data-list></div>
+</section>
+
+<template id="empty">
+    <p class="empty">No saved custom colormaps yet.</p>
+</template>
+
+<template id="card">
+    <article class="custom-card">
+        <div class="card-head">
+            <h4 data-name></h4>
+            <button type="button" data-remove>Remove</button>
+        </div>
+        <canvas width="640" height="36"></canvas>
+        <details class="settings-details">
+            <summary>Settings</summary>
+            <pre data-settings></pre>
+        </details>
+    </article>
+</template>

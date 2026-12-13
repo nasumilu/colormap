@@ -1,0 +1,44 @@
+<div class="shades-alpha-controls">
+    <div class="shades-group">
+        <label class="shades-field" for="nshades">Number of Shades:</label>
+        <div class="shades-slider-row">
+            <input type="range" id="nshades" data-nshades min="8" max="256" step="1" value="8" />
+            <span class="shades-val" data-nshades-val>8</span>
+        </div>
+    </div>
+
+    <fieldset class="alpha-range">
+        <legend>Alpha</legend>
+        <div class="alpha-sliders">
+            <div class="alpha-slider-row">
+                <label for="alpha-start">From:</label>
+                <input
+                        type="range"
+                        id="alpha-start"
+                        data-alpha-start
+                        min="0"
+                        max="1"
+                        step="0.01"
+                        value="1"
+                        aria-label="Fade alpha start"
+                />
+                <span class="alpha-val" data-alpha-start-val>1</span>
+            </div>
+
+            <div class="alpha-slider-row">
+                <label for="alpha-end">To:</label>
+                <input
+                        type="range"
+                        id="alpha-end"
+                        data-alpha-end
+                        min="0"
+                        max="1"
+                        step="0.01"
+                        value="1"
+                        aria-label="Fade alpha end"
+                />
+                <span class="alpha-val" data-alpha-end-val>1</span>
+            </div>
+        </div>
+    </fieldset>
+</div>

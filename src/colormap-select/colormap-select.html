@@ -1,8 +1,11 @@
 <div class="root">
+    <span class="field-label" part="label" hidden></span>
     <button type="button" class="trigger" aria-haspopup="listbox" aria-expanded="false">
-        <canvas class="preview" width="120" height="22"></canvas>
-        <span class="name"></span>
-        <span class="caret">▼</span>
+        <canvas class="preview" width="100" height="12" aria-hidden="true"></canvas>
+        <span>
+            <span class="name"></span>
+            <span class="caret" aria-hidden="true">▾</span>
+        </span>
     </button>
     <ul class="list" role="listbox" hidden></ul>
 </div>
